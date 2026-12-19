@@ -5,8 +5,8 @@ clas12ProtonTOF.groovy -> script to analyze clas12 RG-E data and test the proton
 
      Usage : clas12ProtonID.groovy  [input1] [input2] ....
      Options :
-        -D : Increment for Event Counter (default = 10000)
-        -M : Max. Events (0 = all events) (default = 0)
-        -o : output file name (default = clas12ProtonID.hipo)
+          -D : Increment for Event Counter (default = 10000)
+          -M : Max. Events (0 = all events) (default = 0)
+          -o : output file name (default = clas12ProtonID.hipo)
 
 clas12ProtonTOF_Draw.jsh -> shell script to draw the histograms from clas12ProtonTOF.groovy.
