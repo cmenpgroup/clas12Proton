@@ -10,3 +10,7 @@ clas12ProtonTOF.groovy -> script to analyze clas12 RG-E data and test the proton
           -o : output file name (default = clas12ProtonID.hipo)
 
 clas12ProtonTOF_Draw.jsh -> shell script to draw the histograms from clas12ProtonTOF.groovy.
+
+     > run-shell clas12ProtonTOF_Draw.jsh
+
+clas12ProtonTOF_spline.C -> ROOT macro to fit the 
