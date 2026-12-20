@@ -34,3 +34,12 @@ clas12ProtonID. groovy -> groovy script to apply the spline cut and resolution f
 clas12ProtonID_Draw.jsh -> shell script to draw the histograms from clas12ProtonID.groovy.
 
      > run-shell clas12ProtonID_Draw.jsh
+
+clas12ProtonFilter.groovy -> groovy script to create proton skim files with hip events with at least one proton.  The user can create skimmed files with the resolution function, spline cut, or both.
+
+     Usage : clas12ProtonFilter.groovy  [input1] [input2] ....
+     Options :
+          -D : Increment for Event Counter (default = 10000)
+          -F : FIlter method (0 = function, 1 = spline, 2 = both) (default = 0)
+          -M : Max. Events (0 = all events) (default = 0)
+          -o : output file prefix (default = clas12ProtonFilter)
