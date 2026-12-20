@@ -17,3 +17,20 @@ clas12ProtonTOF_spline.C -> ROOT macro to fit the (mean + N*sigma) and (mean - N
 
      > root -l
      root [0] .x clas12ProtonTOF_spline.C("clas12ProtonTOF_0.5-5.0.txt",500,3,true,true);
+
+clas12ProtonTOF_resFit.C -> ROOT macro to fit the (mean + N*sigma) and (mean - N*sigma) data from clas12ProtonTOF.groovy with a resolution function
+
+     > root -l
+     root [0] .x clas12ProtonTOF_resFit.C("clas12ProtonTOF_0.5-5.0.txt","clas12ProtonTOF_resFit_0.5-5.0.txt");
+
+clas12ProtonID. groovy -> groovy script to apply the spline cut and resolution function cut to test the proton ID.  
+
+     Usage : clas12ProtonID.groovy  [input1] [input2] ....
+     Options :
+          -D : Increment for Event Counter (default = 10000)
+          -M : Max. Events (0 = all events) (default = 0)
+          -o : output file name (default = clas12ProtonID.hipo)
+
+clas12ProtonID_Draw.jsh -> shell script to draw the histograms from clas12ProtonID.groovy.
+
+     > run-shell clas12ProtonID_Draw.jsh
