@@ -13,4 +13,7 @@ clas12ProtonTOF_Draw.jsh -> shell script to draw the histograms from clas12Proto
 
      > run-shell clas12ProtonTOF_Draw.jsh
 
-clas12ProtonTOF_spline.C -> ROOT macro to fit the 
+clas12ProtonTOF_spline.C -> ROOT macro to fit the (mean + N*sigma) and (mean - N*sigma) data from clas12ProtonTOF.groovy with a smoothed cubic spline
+
+     > root -l
+     root [0] .x clas12ProtonTOF_spline.C("clas12ProtonTOF_0.5-5.0.txt",500,3,true,true);
