@@ -37,7 +37,8 @@ def ResolutionCut = {
     def cuts = []; // list to hold the limit values calculated from momentum.  upper:[0], lower:[1]
     // cut parameters fro dTOF vs. P -> [a,b,alpha]
     // first 3 parametrs are for the upper limit.  second 3 paramters are for the lower limit.
-    def par = [[0.124354,0.591941,0.846479],[0.273513,0.615813,1.18625]];
+    //    def par = [[0.124354,0.591941,0.846479],[0.273513,0.615813,1.18625]]; // run 020026
+    def par = [[0.0965536,0.601747,0.788646],[0.257183,0.627018,1.04061]]; // run 020150
 
     par.eachWithIndex { val, i ->
         cuts[i] = Math.pow(-1.0,i)*Math.sqrt(val[0]*val[0] + Math.pow(val[1]/Math.pow(mom,val[2]),2));
