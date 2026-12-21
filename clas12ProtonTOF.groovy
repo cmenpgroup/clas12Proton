@@ -45,8 +45,8 @@ p.addOption("-o", "clas12ProtonTOF.hipo", "output file name");
 p.addOption("-t", "clas12ProtonTOF.txt", "output text file for mean and signma vs momentum");
 p.addOption("-M", "0", "Max. Events (0 = all events)");
 p.addOption("-D", "10000", "Increment for Event Counter");
-p.addOption("-L", "-2.0","Lower Limit");
-p.addOption("-U", "2.0", "Upper Limit");
+p.addOption("-L", "-3.0","Lower Limit");
+p.addOption("-U", "3.0", "Upper Limit");
 
 p.parse(args);
 int maxEvents = p.getOption("-M").intValue();
@@ -129,8 +129,12 @@ Pbins.eachWithIndex {nbins, ibins->
 // Create 1-D histograms
 H1F hW = new H1F("hW","W (GeV)","Counts",100,0.0,5.0);
 H1F hQ2 = new H1F("hQ2","Q^2 (GeV^2)","Counts",100,0.0,5.0);
-H1F hNu = new H1F("hNu","#nu (GeV)","Counts",100,0.0,10.0);
+H1F hNu = new H1F("hNu","#nu (GeV)","Counts",100,0.0,11.0);
 H1F hY = new H1F("hY","y ","Counts",100,0.0,1.0);
+
+H1F hW_DIS = new H1F("hW_DIS","W (GeV)","Counts",100,0.0,5.0);
+H1F hQ2_DIS = new H1F("hQ2_DIS","Q^2 (GeV^2)","Counts",100,0.0,5.0);
+H1F hY_DIS = new H1F("hY_DIS","y ","Counts",100,0.0,1.0);
 
 Event      event  = new Event();
 Bank       part   = new Bank(reader.getSchemaFactory().getSchema("REC::Particle"));
@@ -139,7 +143,10 @@ Bank       scint   = new Bank(reader.getSchemaFactory().getSchema("REC::Scintill
 int counterFile = 0;
 def PosChargedList = [];
 
-double W, yB;
+double W_DIS = 2.0;
+double Q2_DIS = 1.0;
+double Y_DIS = 0.85;
+double W, yB, nu, Q2;
 // Loop over the events and calculate Q2 and W from the LorentzVectors
 LorentzVector  vBeam   = new LorentzVector(0.0,0.0,BEAM_ENERGY,BEAM_ENERGY);
 LorentzVector  vTarget = new LorentzVector(0.0,0.0,0.0,0.938);
@@ -157,7 +164,7 @@ while(reader.hasNext()){   // Loop over all events
 
   PosChargedList.clear();
   boolean firstElectron = false;
-
+  boolean DIS_CUT = false;
   def tofStart = 0.0;
       
   int rows = part.getRows();
@@ -180,15 +187,22 @@ while(reader.hasNext()){   // Loop over all events
              
       W = vW.mass();
       hW.fill(W);
-      hQ2.fill(-vQ2.mass2());
-      hNu.fill(vQ2.e());
-      yB = vQ2.e()/BEAM_ENERGY;
+      if(W>=W_DIS) hW_DIS.fill(W);
+      Q2 = -vQ2.mass2();
+      hQ2.fill(Q2);
+      if(Q2>=Q2_DIS) hQ2_DIS.fill(Q2);
+      nu = vQ2.e();
+      hNu.fill(nu);
+      yB = nu/BEAM_ENERGY;
       hY.fill(yB);
+      if(yB<=Y_DIS) hY_DIS.fill(yB);
+      
+      if(W>=W_DIS && Q2>=Q2_DIS && yB<=Y_DIS) DIS_CUT = true;
     }
     if(charge>0 && status>=0) PosChargedList.add(i);
   }
   
-  if(PosChargedList.size()>0 && firstElectron && scint.getRows()>0 && yB<=0.85){
+  if(PosChargedList.size()>0 && firstElectron && scint.getRows()>0 && DIS_CUT){
     PosChargedList.each { val ->
         def scintIndex = GetIndexFTOF(scint,val);
         def px = part.getFloat("px",val);
@@ -290,9 +304,15 @@ dir.cd(dirname);
 TCanvas ec = new TCanvas("ec",800,800);
 ec.divide(2,2);
 ec.cd(0).draw(hW);   dir.addDataSet(hW);
+hW_DIS.setFillColor(33);
+ec.cd(0).draw(hW_DIS,"same");   dir.addDataSet(hW_DIS);
 ec.cd(1).draw(hQ2);  dir.addDataSet(hQ2);
+hQ2_DIS.setFillColor(33);
+ec.cd(1).draw(hQ2_DIS,"same");   dir.addDataSet(hQ2_DIS);
 ec.cd(2).draw(hNu);  dir.addDataSet(hNu);
 ec.cd(3).draw(hY);   dir.addDataSet(hY);
+hY_DIS.setFillColor(33);
+ec.cd(3).draw(hY_DIS,"same");   dir.addDataSet(hY_DIS);
 
 dir.writeFile(outputFile);
 

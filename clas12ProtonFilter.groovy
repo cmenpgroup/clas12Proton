@@ -93,7 +93,7 @@ OptionParser p = new OptionParser("clas12ProtonFilter.groovy");
 p.addOption("-o", "clas12ProtonFilter", "output file prefix");
 p.addOption("-M", "0", "Max. Events (0 = all events)");
 p.addOption("-D", "10000", "Increment for Event Counter");
-p.addOption("-F", "0", "FIlter method (0 = function, 1 = spline, 2 = both)");
+p.addOption("-F", "0", "Filter method (0 = just stats, 1 = function, 2 = spline, 3 = both)");
 
 p.parse(args);
 
@@ -101,9 +101,10 @@ boolean cut_fcn = false;
 boolean cut_spline = false;
 int fcode = p.getOption("-F").intValue();
 switch(fcode) {
-    case 0: cut_fcn = true; break;
-    case 1: cut_spline = true; break;
-    case 2: cut_fcn = true; cut_spline = true; break;
+    case 0: cut_fcn = false; cut_spline = false; break;
+    case 1: cut_fcn = true; break;
+    case 2: cut_spline = true; break;
+    case 3: cut_fcn = true; cut_spline = true; break;
     default: System.out.println("Incorrect selection for cut method: " + fcode); System.exit(0); break;
 }
 
@@ -187,6 +188,7 @@ writer_fcn.open(outputFile_fcn);
 HipoWriter writer_spline = new HipoWriter(factory);
 writer_spline.open(outputFile_spline);
 
+
 int counterFile = 0;
 int counterProton = 0;
 int counterResCut = 0;
@@ -237,12 +239,12 @@ while(reader.hasNext()){   // Loop over all events
             def betaPDG = partLV.p()/Math.sqrt(Psq+Msq);
             def tofProton = Time - Path/LIGHTSPEED/betaPDG;
             def dTOF = tofProton-tofStart;
-            if(ResolutionCut(partLV.p(),dTOF) && cut_fcn){
-                writer_fcn.addEvent(event);
+            if(ResolutionCut(partLV.p(),dTOF)){
+                if(cut_fcn) writer_fcn.addEvent(event);
                 counterResCut++;
             }
-            if(dTOF>=findClosestY(partLV.p(),splineLower) && dTOF<findClosestY(partLV.p(),splineUpper) && cut_spline){
-                    writer_spline.addEvent(event);
+            if(dTOF>=findClosestY(partLV.p(),splineLower) && dTOF<findClosestY(partLV.p(),splineUpper)){
+                    if(cut_spline) writer_spline.addEvent(event);
                     counterSplineCut++;
             }
         }
