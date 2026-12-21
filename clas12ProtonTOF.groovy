@@ -36,7 +36,9 @@ GStyle.getAxisAttributesX().setLabelFontSize(24);
 GStyle.getAxisAttributesY().setLabelFontSize(24);
 GStyle.getAxisAttributesZ().setLabelFontSize(18);
 
+long st = System.currentTimeMillis(); // start time
 double CUT_PROTON_P = 0.0; // cut on proton low momentum
+double BEAM_ENERGY = 10.5473; // units in GeV fro RG-E run
 
 OptionParser p = new OptionParser("clas12ProtonTOF.groovy");
 p.addOption("-o", "clas12ProtonTOF.hipo", "output file name");
@@ -124,12 +126,26 @@ Pbins.eachWithIndex {nbins, ibins->
     momHi.add(P_hi);
 }
 
+// Create 1-D histograms
+H1F hW = new H1F("hW","W (GeV)","Counts",100,0.0,5.0);
+H1F hQ2 = new H1F("hQ2","Q^2 (GeV^2)","Counts",100,0.0,5.0);
+H1F hNu = new H1F("hNu","#nu (GeV)","Counts",100,0.0,10.0);
+H1F hY = new H1F("hY","y ","Counts",100,0.0,1.0);
+
 Event      event  = new Event();
 Bank       part   = new Bank(reader.getSchemaFactory().getSchema("REC::Particle"));
 Bank       scint   = new Bank(reader.getSchemaFactory().getSchema("REC::Scintillator"));
 
 int counterFile = 0;
 def PosChargedList = [];
+
+double W, yB;
+// Loop over the events and calculate Q2 and W from the LorentzVectors
+LorentzVector  vBeam   = new LorentzVector(0.0,0.0,BEAM_ENERGY,BEAM_ENERGY);
+LorentzVector  vTarget = new LorentzVector(0.0,0.0,0.0,0.938);
+LorentzVector electron = new LorentzVector();
+LorentzVector       vW = new LorentzVector();
+LorentzVector      vQ2 = new LorentzVector();
 
 while(reader.hasNext()){   // Loop over all events
   if(counterFile % dEvents == 0) println counterFile;
@@ -150,14 +166,29 @@ while(reader.hasNext()){   // Loop over all events
     int charge = part.getInt("charge",i);
     int status = part.getInt("status", i);
 
-    if(pid==11 && status<0){
+    if(pid==11 && status<0 && !firstElectron){
       firstElectron = true;
       tofStart = part.getFloat("vt", i);
+      electron.setPxPyPzM(part.getFloat("px",i),part.getFloat("py",i),part.getFloat("pz",i),0.0005);
+      
+      vW.copy(vBeam);
+      vW.add(vTarget);
+      vW.sub(electron);
+             
+      vQ2.copy(vBeam);
+      vQ2.sub(electron);
+             
+      W = vW.mass();
+      hW.fill(W);
+      hQ2.fill(-vQ2.mass2());
+      hNu.fill(vQ2.e());
+      yB = vQ2.e()/BEAM_ENERGY;
+      hY.fill(yB);
     }
     if(charge>0 && status>=0) PosChargedList.add(i);
   }
   
-  if(PosChargedList.size()>0 && firstElectron && scint.getRows()>0){
+  if(PosChargedList.size()>0 && firstElectron && scint.getRows()>0 && yB<=0.85){
     PosChargedList.each { val ->
         def scintIndex = GetIndexFTOF(scint,val);
         def px = part.getFloat("px",val);
@@ -253,6 +284,16 @@ c7.draw(h2_dTOF_VS_P_full);
 c7.draw(grLower,"same");
 c7.draw(grUpper,"same");
 
+dirname = "/Electron";
+dir.mkdir(dirname);
+dir.cd(dirname);
+TCanvas ec = new TCanvas("ec",800,800);
+ec.divide(2,2);
+ec.cd(0).draw(hW);   dir.addDataSet(hW);
+ec.cd(1).draw(hQ2);  dir.addDataSet(hQ2);
+ec.cd(2).draw(hNu);  dir.addDataSet(hNu);
+ec.cd(3).draw(hY);   dir.addDataSet(hY);
+
 dir.writeFile(outputFile);
 
 File txtFile = new File(outputTextFile);
@@ -267,65 +308,3 @@ txtFile.withWriter { writer ->
         writer.writeLine(xMean.getValue(k) + " " + yMean.getValue(k) + " " + ySigma.getValue(k));
     }
 }
-
-/*
-TCanvas c7 = new TCanvas("c7",600,600);
-c7.draw(grLower);
-String fcn9 = "[a]+[b]*x+[c]*x*x+[d]*x*x*x+[e]*x*x*x*x+[f]*x*x*x*x*x+[g]*x*x*x*x*x*x+[h]*x*x*x*x*x*x*x+[i]*x*x*x*x*x*x*x*x+[j]*x*x*x*x*x*x*x*x*x";
-F1D f1 = new F1D("f1",fcn9, 0.2, 0.8);
-for(int ii = 0; ii < 9; ii++){
-  f1.setParameter(ii,1.0);
-}
-DataFitter.fit(f1, grLower, "Q"); //No options uses error for sigma
-f1.setLineColor(32);
-f1.setLineWidth(5);
-f1.setLineStyle(1);
-//f1.setOptStat(1111);
-println "Parameters: f1"
-for(int j=0; j<f1.getNPars(); j++) System.out.println(" par = " + f1.parameter(j).value() + " error = " + f1.parameter(j).error());;
-c7.draw(f1,"same");
-
-String fcn3 = "[p0]+[p1]*x+[p2]*x*x+[p3]*x*x*x";
-F1D f2 = new F1D("f2",fcn3, 0.8, 3.0);
-for(int ii = 0; ii < 3; ii++){
-  f2.setParameter(ii,1.0);
-}
-DataFitter.fit(f2, grLower, "Q"); //No options uses error for sigma
-f2.setLineColor(34);
-f2.setLineWidth(5);
-f2.setLineStyle(1);
-//f2.setOptStat(1111);
-println "Parameters: f2"
-for(int j=0; j<f2.getNPars(); j++) System.out.println(" par = " + f2.parameter(j).value() + " error = " + f2.parameter(j).error());;
-c7.draw(f2,"same");
-
-TCanvas c8 = new TCanvas("c8",600,600);
-c8.draw(grUpper);
-F1D f3 = new F1D("f3",fcn9, 0.2, 0.8);
-for(int ii = 0; ii < 9; ii++){
-  f3.setParameter(ii,1.0);
-}
-DataFitter.fit(f3, grUpper, "Q"); //No options uses error for sigma
-f3.setLineColor(32);
-f3.setLineWidth(5);
-f3.setLineStyle(1);
-//f3.setOptStat(1111);
-println "Parameters: f3"
-for(int j=0; j<f3.getNPars(); j++) System.out.println(" par = " + f3.parameter(j).value() + " error = " + f3.parameter(j).error());;
-c8.draw(f3,"same");
-
-F1D f4 = new F1D("f4",fcn3, 0.8, 3.0);
-for(int ii = 0; ii < 3; ii++){
-  f4.setParameter(ii,1.0);
-}
-DataFitter.fit(f4, grUpper, "Q"); //No options uses error for sigma
-f4.setLineColor(34);
-f4.setLineWidth(5);
-f4.setLineStyle(1);
-//f4.setOptStat(1111);
-println "Parameters: f4"
-for(int j=0; j<f4.getNPars(); j++) System.out.println(" par = " + f4.parameter(j).value() + " error = " + f4.parameter(j).error());;
-c8.draw(f4,"same");
-
-println "Number of sigma in cut: " + nSigmaLower + " / " + nSigmaUpper;
-*/
